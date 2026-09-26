@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Scheduler Dashboard</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configure Tailwind for custom theme and font -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary': '#4f46e5',
+                        'primary-dark': '#4338ca',
+                        'secondary-bg': '#f9fafb',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Ensuring Inter font is used */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+        }
+        /* Custom scrollbar for table overflow */
+        .custom-scroll::-webkit-scrollbar {
+            height: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- Header and Action Button -->
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 lg:mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-900 leading-tight mb-2 sm:mb-0">
+                Interview Schedule
+            </h1>
+            <button id="addInterviewBtn" class="bg-primary hover:bg-primary-dark text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50 text-sm">
+                + Schedule New Interview
+            </button>
+        </header>
+
+        <!-- Placeholder/Message Box for Add Interview Action -->
+        <div id="statusMessage" class="hidden bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-lg mb-6 shadow-sm" role="alert">
+            <p class="font-bold">Feature Placeholder</p>
+            <p>The "Schedule New Interview" action would navigate to a form or display a modal here.</p>
+        </div>
+
+        <!-- Interviews Table Card -->
+        <div class="bg-white shadow-xl rounded-xl overflow-hidden">
+            <div class="p-6 bg-secondary-bg border-b border-gray-200">
+                <h2 class="text-xl font-semibold text-gray-800">Upcoming Interviews</h2>
+                <p class="text-sm text-gray-500 mt-1">A real-time list of all scheduled candidate interviews.</p>
+            </div>
+            
+            <!-- Table Container (Responsive Scroll) -->
+            <div class="overflow-x-auto custom-scroll">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                ID
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Candidate Name
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Position
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Date & Time
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="interviewTableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Data rows will be injected here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="p-6 text-center text-gray-500 hidden">
+                <svg class="mx-auto h-12 w-12 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 6.875V15a2.25 2.25 0 002.25 2.25h10.5a2.25 2.25 0 002.25-2.25V6.875m-6 3l-3.375 3.375-1.5-1.5m1.5 1.5l1.5 1.5m3.375-3.375l3.375-3.375m-15 4.5l3-3m-3 3l-3-3m0 0l-3 3m0-3l3 3" />
+                </svg>
+                <h3 class="mt-2 text-sm font-semibold text-gray-900">No interviews scheduled</h3>
+                <p class="mt-1 text-sm text-gray-500">Get started by scheduling your first interview.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Simulate data retrieved from a server (like the Thymeleaf 'interviews' list)
+        const interviews = [
+            { id: 101, candidateName: "Alice Johnson", position: "Senior Frontend Developer", date: "2025-11-05 10:00 AM" },
+            { id: 102, candidateName: "Bob Smith", position: "Data Scientist", date: "2025-11-05 02:00 PM" },
+            { id: 103, candidateName: "Charlie Brown", position: "Product Manager", date: "2025-11-06 09:30 AM" },
+            { id: 104, candidateName: "Diana Prince", position: "DevOps Engineer", date: "2025-11-06 11:00 AM" },
+            { id: 105, candidateName: "Ethan Hunt", position: "Backend Engineer", date: "2025-11-07 01:00 PM" },
+        ];
+
+        const tableBody = document.getElementById('interviewTableBody');
+        const emptyState = document.getElementById('emptyState');
+        const addInterviewBtn = document.getElementById('addInterviewBtn');
+        const statusMessage = document.getElementById('statusMessage');
+
+        /**
+         * Renders the interview data into the table.
+         * @param {Array<Object>} data The list of interview objects.
+         */
+        function renderInterviews(data) {
+            tableBody.innerHTML = ''; // Clear existing rows
+
+            if (data.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            data.forEach(i => {
+                const row = document.createElement('tr');
+                // Apply subtle hover effect for better UX
+                row.className = 'hover:bg-gray-50 transition duration-150 ease-in-out';
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        ${i.id}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                        <div class="font-semibold">${i.candidateName}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                            ${i.position}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${i.date}
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Initialize the table rendering on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderInterviews(interviews);
+        });
+
+        // Event listener for the "Schedule New Interview" button
+        addInterviewBtn.addEventListener('click', () => {
+            // In a real application, this would open a modal or navigate to a new page.
+            // Here, we'll just display the status message.
+            statusMessage.classList.remove('hidden');
+            
+            // Auto-hide the message after 5 seconds
+            setTimeout(() => {
+                statusMessage.classList.add('hidden');
+            }, 5000);
+        });
+
+    </script>
+</body>
+</html>
